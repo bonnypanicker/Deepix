@@ -42,7 +42,7 @@
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_fluent_calendar_ltr_24_regular"
-                android:tint="@color/metroTextSecondary" />
+                android:tint="?attr/accentColor" />
         </FrameLayout>
     </LinearLayout>
 
