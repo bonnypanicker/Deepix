@@ -65,7 +65,10 @@ class PhotoEditorActivity : AppCompatActivity() {
         class Rotate(val degrees: Float) : EditOp()
         object Flip : EditOp()
         class Crop(val l: Float, val t: Float, val r: Float, val b: Float) : EditOp()
-        class Perspective(val corners: FloatArray) : EditOp()
+        class Perspective(
+            val corners: FloatArray,
+            val edges: Array<FloatArray> = emptyArray()
+        ) : EditOp()
         class Adjust(val brightness: Float, val contrast: Float, val saturation: Float) : EditOp()
         class Draw(val strokes: List<PhotoEditOps.Stroke>) : EditOp()
     }
@@ -206,7 +209,13 @@ class PhotoEditorActivity : AppCompatActivity() {
                         px[i * 2] = op.corners[i * 2] * cur.width
                         px[i * 2 + 1] = op.corners[i * 2 + 1] * cur.height
                     }
-                    PhotoEditOps.perspective(cur, px)
+                    val edgePx = Array(op.edges.size) { e ->
+                        val edge = op.edges[e]
+                        FloatArray(edge.size) { i ->
+                            if (i % 2 == 0) edge[i] * cur.width else edge[i] * cur.height
+                        }
+                    }
+                    PhotoEditOps.perspective(cur, px, edgePx)
                 }
                 is EditOp.Adjust -> PhotoEditOps.applyColorMatrix(
                     cur, PhotoEditOps.colorMatrix(op.brightness, op.contrast, op.saturation)
@@ -414,8 +423,8 @@ class PhotoEditorActivity : AppCompatActivity() {
             Tool.CROP -> binding.cropView.normalizedSelection()?.let {
                 addOp(EditOp.Crop(it.left, it.top, it.right, it.bottom))
             }
-            Tool.PERSPECTIVE -> binding.quadView.normalizedCorners()?.let {
-                addOp(EditOp.Perspective(it))
+            Tool.PERSPECTIVE -> binding.quadView.normalizedBoundary()?.let {
+                addOp(EditOp.Perspective(it.corners, it.edges))
             }
             Tool.DRAW -> {
                 val strokes = binding.drawView.exportStrokes()

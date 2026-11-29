@@ -1,6 +1,7 @@
 package com.devomind.gallerysearch
 
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
@@ -8,9 +9,11 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.Shader
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /**
  * Pure bitmap operations for the in-app editor. Each returns a NEW bitmap; callers own recycling of
@@ -43,11 +46,94 @@ object PhotoEditOps {
      * Perspective-corrects [src] using four source corners (in bitmap pixels, order TL, TR, BR, BL)
      * and warps the enclosed quad into an upright rectangle — deskews documents / photos of screens.
      *
-     * Uses a [BitmapShader] (inverse per-pixel sampling) rather than `drawBitmap(src, matrix)`:
-     * forward-drawing a perspective matrix folds/smears the pixels beyond the vanishing line across
-     * the whole output; inverse sampling samples only inside the quad and clips cleanly to the rect.
+     * [edges] holds interior points per side, in the same order as [CurvedQuad]: top TL→TR, right
+     * TR→BR, bottom BL→BR, left TL→BL, each a flat `x, y` array in bitmap pixels. When they bow a
+     * side off its chord the frame is flattened with a Coons patch; otherwise the exact four-corner
+     * homography runs, so an ordinary straight quad is corrected exactly as before.
      */
-    fun perspective(src: Bitmap, corners: FloatArray): Bitmap {
+    fun perspective(
+        src: Bitmap,
+        corners: FloatArray,
+        edges: Array<FloatArray> = emptyArray()
+    ): Bitmap {
+        require(corners.size == 8)
+        val curved = curvedQuad(corners, edges)
+        if (curved == null || !curved.hasCurves) return perspectiveStraight(src, corners)
+        return perspectiveCurved(src, curved) ?: perspectiveStraight(src, corners)
+    }
+
+    /**
+     * Builds the curved frame from pixel-space corners and per-edge points, or null when the edges
+     * are missing/malformed — a hand-built op from an older version has corners only.
+     */
+    private fun curvedQuad(corners: FloatArray, edges: Array<FloatArray>): CurvedQuad? {
+        if (edges.size < 4) return null
+        val interior = ArrayList<List<CurvedQuad.Pt>>(4)
+        for (e in 0 until 4) {
+            val arr = edges[e]
+            if (arr.size % 2 != 0) return null
+            interior += (0 until arr.size / 2).map { CurvedQuad.Pt(arr[it * 2], arr[it * 2 + 1]) }
+        }
+        return CurvedQuad(
+            tl = CurvedQuad.Pt(corners[0], corners[1]),
+            tr = CurvedQuad.Pt(corners[2], corners[3]),
+            br = CurvedQuad.Pt(corners[4], corners[5]),
+            bl = CurvedQuad.Pt(corners[6], corners[7]),
+            interior = interior
+        )
+    }
+
+    /**
+     * Flattens a bowed frame into a rectangle.
+     *
+     * A homography cannot express a curved boundary, and `drawBitmapMesh` maps a uniform source
+     * grid onto a uniform destination grid — the inverse of what a curved frame needs. So the
+     * destination is a uniform [PerspectiveMesh] grid and each vertex samples the Coons patch at
+     * its normalized position: [Canvas.drawVertices] with a [BitmapShader] then interpolates
+     * between those exact samples.
+     *
+     * Returns null if drawing fails for a non-memory reason, so the caller can fall back to the
+     * straight warp. Out-of-memory is rethrown: the full-resolution save already retries at a lower
+     * decode sample, and silently saving a straight warp would be worse than a smaller curved one.
+     */
+    private fun perspectiveCurved(src: Bitmap, quad: CurvedQuad): Bitmap? = try {
+        // Output is the longest opposite edges, capped at 2× the source area so a very bowed edge
+        // cannot ask for an allocation several times the source. Uniform scaling keeps the aspect.
+        val naturalW = quad.width.roundToInt().coerceAtLeast(1)
+        val naturalH = quad.height.roundToInt().coerceAtLeast(1)
+        val areaScale = sqrt(
+            2.0 * src.width * src.height / (naturalW.toDouble() * naturalH)
+        ).toFloat()
+        val scale = minOf(1f, areaScale)
+        val outW = (naturalW * scale).roundToInt().coerceAtLeast(1)
+        val outH = (naturalH * scale).roundToInt().coerceAtLeast(1)
+
+        val mesh = PerspectiveMesh.build(quad, outW, outH)
+        val shader = BitmapShader(
+            src, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP
+        )
+        val p = paint().apply { this.shader = shader }
+        val out = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
+        Canvas(out).drawVertices(
+            Canvas.VertexMode.TRIANGLES,
+            // Value count, not vertex count: see PerspectiveMesh.vertexValueCount.
+            mesh.vertexValueCount,
+            mesh.verts, 0,
+            mesh.texs, 0,
+            null, 0,
+            mesh.indices, 0,
+            mesh.indices.size,
+            p
+        )
+        out
+    } catch (oom: OutOfMemoryError) {
+        throw oom
+    } catch (t: Throwable) {
+        null
+    }
+
+    /** The original four-corner projective correction, kept exact for frames that are not bowed. */
+    private fun perspectiveStraight(src: Bitmap, corners: FloatArray): Bitmap {
         require(corners.size == 8)
         val tlx = corners[0]; val tly = corners[1]
         val trx = corners[2]; val tryy = corners[3]
@@ -79,8 +165,8 @@ object PhotoEditOps {
         }
 
         val out = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
-        val shader = android.graphics.BitmapShader(
-            src, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP
+        val shader = BitmapShader(
+            src, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP
         ).apply { setLocalMatrix(m) }
         val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { this.shader = shader }
         Canvas(out).drawRect(0f, 0f, outW.toFloat(), outH.toFloat(), p)
