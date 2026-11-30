@@ -1399,17 +1399,26 @@ class MainActivity : AppCompatActivity() {
         switchSection(section)
     }
 
-    private fun renderCurrentState() {
+    /**
+     * Rebuilds whatever is on screen. [keepViewport] is for refreshes of the current listing —
+     * media changes, index passes, edits made in the viewer — which must leave the user where they
+     * were. Navigation calls it without it and lands at the top.
+     */
+    private fun renderCurrentState(keepViewport: Boolean = false) {
         when (currentMode) {
-            Mode.Browse -> renderCurrentSection()
-            Mode.AlbumDetail -> currentAlbum?.let(::renderAlbumDetail) ?: renderCurrentSection()
-            Mode.FolderDetail -> currentFolder?.let(::renderFolderDetail) ?: renderCurrentSection()
-            Mode.CollectionAlbumDetail -> currentCollectionAlbum?.let(::renderCollectionAlbumDetail) ?: renderCurrentSection()
+            Mode.Browse -> renderCurrentSection(keepViewport)
+            Mode.AlbumDetail -> currentAlbum?.let { renderAlbumDetail(it, keepViewport) }
+                ?: renderCurrentSection(keepViewport)
+            Mode.FolderDetail -> currentFolder?.let { renderFolderDetail(it, keepViewport) }
+                ?: renderCurrentSection(keepViewport)
+            Mode.CollectionAlbumDetail -> currentCollectionAlbum?.let {
+                renderCollectionAlbumDetail(it, keepViewport)
+            } ?: renderCurrentSection(keepViewport)
             Mode.Search -> openSearch()
         }
     }
 
-    private fun renderCurrentSection() {
+    private fun renderCurrentSection(keepViewport: Boolean = false) {
         when (activeSection) {
             Section.Collection -> renderMediaSection(
                 title = "collections",
@@ -1418,7 +1427,8 @@ class MainActivity : AppCompatActivity() {
                     text = "No photos yet",
                     hint = "Photos and videos on this device show up here automatically.",
                     iconRes = R.drawable.ic_deepix_collections_24_regular
-                )
+                ),
+                keepViewport = keepViewport
             )
             Section.Videos -> renderMediaSection(
                 title = "videos",
@@ -1427,9 +1437,10 @@ class MainActivity : AppCompatActivity() {
                     text = "No videos yet",
                     hint = "Videos you record or save appear here.",
                     iconRes = R.drawable.ic_fluent_video_24_regular
-                )
+                ),
+                keepViewport = keepViewport
             )
-            Section.Albums -> renderAlbums()
+            Section.Albums -> renderAlbums(keepViewport)
             Section.Favorites -> renderMediaSection(
                 title = "favorites",
                 items = favoriteItems,
@@ -1437,13 +1448,14 @@ class MainActivity : AppCompatActivity() {
                     text = "No favorites yet",
                     hint = "Tap the heart on any photo to keep it here.",
                     iconRes = R.drawable.ic_fluent_heart_24_regular
-                )
+                ),
+                keepViewport = keepViewport
             )
-            Section.Folders -> renderFolders()
+            Section.Folders -> renderFolders(keepViewport)
         }
     }
 
-    private fun renderFolders() {
+    private fun renderFolders(keepViewport: Boolean = false) {
         currentMode = Mode.Browse
         pagedContext = null  // folder tree is not a paged timeline
         binding.searchPanel.visibility = View.GONE
@@ -1456,6 +1468,10 @@ class MainActivity : AppCompatActivity() {
         val roots = buildFolderTree(collectionItems, previousExpanded)
         folderTreeRoots = roots
         val cells = flattenFolderNodes(roots)
+        // A refresh rebuilds the same tree; keep the folder the user was looking at.
+        val inPlaceAnchor = if (
+            keepViewport && adapter.cells.any { it is GalleryCell.FolderCell }
+        ) currentGridAnchor() else null
         adapter.replaceCells(
             if (cells.isEmpty()) {
                 listOf(
@@ -1469,7 +1485,11 @@ class MainActivity : AppCompatActivity() {
                 cells
             }
         )
-        resetGridToTop()
+        if (inPlaceAnchor != null && inPlaceAnchor.first < adapter.itemCount) {
+            scrollGridTo(inPlaceAnchor.first, inPlaceAnchor.second)
+        } else {
+            resetGridToTop()
+        }
         updateFastScrollVisibility()
     }
 
@@ -1637,10 +1657,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun renderFolderDetail(folder: FolderNode) {
+    private fun renderFolderDetail(folder: FolderNode, keepViewport: Boolean = false) {
         renderJob?.cancel()
         preAlbumDetailSection = activeSection
-        rememberAlbumsGridScroll()
+        if (!keepViewport) rememberAlbumsGridScroll()
         currentMode = Mode.FolderDetail
         currentFolder = folder
         binding.searchPanel.visibility = View.GONE
@@ -1653,14 +1673,16 @@ class MainActivity : AppCompatActivity() {
         renderPagedTimeline(
             items,
             GalleryCell.Empty("Nothing in this folder", iconRes = R.drawable.ic_fluent_folder_24_regular),
-            "folder:${folder.path}"
+            "folder:${folder.path}",
+            keepViewport = keepViewport
         )
     }
 
     private fun renderMediaSection(
         title: String?,
         items: List<GalleryRepository.MediaItem>,
-        emptyCell: GalleryCell.Empty
+        emptyCell: GalleryCell.Empty,
+        keepViewport: Boolean = false
     ) {
         renderJob?.cancel()
         currentMode = Mode.Browse
@@ -1679,7 +1701,14 @@ class MainActivity : AppCompatActivity() {
         }
 
         // Section lists are snapshot lists — already in the NewestFirst total order.
-        renderPagedTimeline(items, emptyCell, "section:$expectedSection", prefix, dateSorted = true)
+        renderPagedTimeline(
+            items,
+            emptyCell,
+            "section:$expectedSection",
+            prefix,
+            dateSorted = true,
+            keepViewport = keepViewport
+        )
     }
 
     /**
@@ -1752,11 +1781,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun renderAlbums() {
+    private fun renderAlbums(keepViewport: Boolean = false) {
         currentMode = Mode.Browse
         pagedContext = null  // albums grid is not a paged timeline
         binding.searchPanel.visibility = View.GONE
         refreshTagCacheForAlbums()
+        // A refresh rebuilds the same album tiles underneath the user; keep the row they were on.
+        val inPlaceAnchor = if (
+            keepViewport && adapter.cells.any { it is GalleryCell.AlbumCell }
+        ) currentGridAnchor() else null
 
         // Never prune pins against an empty/partial album list — that erases saved pins.
         if (albums.isNotEmpty()) {
@@ -1811,10 +1844,11 @@ class MainActivity : AppCompatActivity() {
             }
             else cells
         )
-        val anchor = albumsGridScrollAnchor
+        val anchor = albumsGridScrollAnchor ?: inPlaceAnchor
         albumsGridScrollAnchor = null
-        // Returning from an album: resume where the list was left. A list that shrank under the
-        // user (album deleted, pins reordered) falls back to the top rather than a clamped guess.
+        // Returning from an album: resume where the list was left. A refresh keeps the row that
+        // was on screen. A list that shrank under the user (album deleted, pins reordered) falls
+        // back to the top rather than a clamped guess.
         if (anchor != null && anchor.first < adapter.itemCount) {
             scrollGridTo(anchor.first, anchor.second)
         } else {
@@ -1861,10 +1895,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun renderAlbumDetail(album: GalleryRepository.Album) {
+    private fun renderAlbumDetail(album: GalleryRepository.Album, keepViewport: Boolean = false) {
         renderJob?.cancel()
         preAlbumDetailSection = activeSection
-        rememberAlbumsGridScroll()
+        if (!keepViewport) rememberAlbumsGridScroll()
         currentMode = Mode.AlbumDetail
         currentAlbum = album
         binding.searchPanel.visibility = View.GONE
@@ -1877,7 +1911,8 @@ class MainActivity : AppCompatActivity() {
         renderPagedTimeline(
             items,
             GalleryCell.Empty("Nothing in this album", iconRes = R.drawable.ic_fluent_album_24_regular),
-            "album:${album.id}"
+            "album:${album.id}",
+            keepViewport = keepViewport
         )
     }
 
@@ -2133,8 +2168,7 @@ class MainActivity : AppCompatActivity() {
                         results = results,
                         emptyText = "No matching results",
                         preserveSelection = liveRefresh,
-                        peopleResultUris = poolItems.mapTo(LinkedHashSet()) { it.uri.toString() },
-                        preserveViewport = liveRefresh
+                        peopleResultUris = poolItems.mapTo(LinkedHashSet()) { it.uri.toString() }
                     )
                     mark("render")
                     scheduleLocationSection(query, sessionMode, sessionSection, sessionAlbumId)
@@ -2181,8 +2215,7 @@ class MainActivity : AppCompatActivity() {
                         emptyText = "No matching results",
                         preserveSelection = liveRefresh,
                         personScoped = personScoped,
-                        forceSmartSection = personScoped,
-                        preserveViewport = liveRefresh
+                        forceSmartSection = personScoped
                     )
                     mark("render")
                     scheduleLocationSection(query, sessionMode, sessionSection, sessionAlbumId)
@@ -2240,8 +2273,7 @@ class MainActivity : AppCompatActivity() {
                     emptyText = "No matching results",
                     preserveSelection = liveRefresh || interimResults.isNotEmpty(),
                     personScoped = personScoped,
-                    forceSmartSection = personScoped,
-                    preserveViewport = liveRefresh
+                    forceSmartSection = personScoped
                 )
                 mark("render")
                 scheduleLocationSection(query, sessionMode, sessionSection, sessionAlbumId)
@@ -2428,20 +2460,17 @@ class MainActivity : AppCompatActivity() {
         items: List<GalleryRepository.MediaItem>,
         from: Int,
         dateOrdered: Boolean
-    ): Int {
-        val size = items.size
-        var end = minOf(from + BROWSE_PAGE_SIZE, size)
-        if (!dateOrdered) return end
-        if (end in (from + 1) until size) {
-            val boundaryDay = safeFormat(dayFormatter, items[end - 1].dateMillis, "")
-            while (end < size &&
-                (end - from) < BROWSE_PAGE_MAX &&
-                safeFormat(dayFormatter, items[end].dateMillis, "") == boundaryDay
-            ) {
-                end++
-            }
-        }
-        return end
+    ): Int = TimelinePaging.endWithin(items.size, from, dateOrdered) { index ->
+        safeFormat(dayFormatter, items[index].dateMillis, "")
+    }
+
+    /** End index (exclusive) that covers at least [target] items, for an in-place refresh. */
+    private fun pageEndCovering(
+        items: List<GalleryRepository.MediaItem>,
+        target: Int,
+        dateOrdered: Boolean
+    ): Int = TimelinePaging.coveringEnd(items.size, target, dateOrdered) { index ->
+        safeFormat(dayFormatter, items[index].dateMillis, "")
     }
 
     /**
@@ -2469,12 +2498,20 @@ class MainActivity : AppCompatActivity() {
         emptyCell: GalleryCell.Empty,
         scopeKey: String,
         prefixCells: List<GalleryCell> = emptyList(),
-        dateSorted: Boolean = false
+        dateSorted: Boolean = false,
+        keepViewport: Boolean = false
     ) {
         renderJob?.cancel()
         val scrollRevisionAtRenderStart = gridScrollRevision
         val sortOption = SortManager.optionFor(this, scopeKey)
         val contextKey = "$scopeKey|${sortOption.key}"
+        // A refresh of the listing already on screen (a media change, a completed index pass, a
+        // delete or a viewer edit) rebuilds the same rows. It must not throw the viewport back to
+        // the first item. Navigation to another section, album, folder or sort changes the key,
+        // which is what starts a fresh listing at the top.
+        val refreshingSameListing =
+            keepViewport && pagedContext == contextKey && adapter.itemCount > 0
+        val displayedBeforeRefresh = pagedDisplayedCount
         pagedSortLabel = sortOption.label
         pagedItems = emptyList()
         pagedDisplayedCount = 0
@@ -2503,7 +2540,13 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     MediaSorter.sort(items, sortOption)
                 }
-                val to = pageEndWithin(sorted, 0, sortOption.dateOrdered)
+                // A refresh also rebuilds every row the user had already paged to, otherwise
+                // restoring their place would only land on the end of a truncated first page.
+                val to = if (refreshingSameListing) {
+                    pageEndCovering(sorted, displayedBeforeRefresh, sortOption.dateOrdered)
+                } else {
+                    pageEndWithin(sorted, 0, sortOption.dateOrdered)
+                }
                 val (cells, lastDay) = buildTimelinePage(sorted, 0, to, null, useCollage, sortOption.dateOrdered)
                 FirstPage(sorted, cells, lastDay, to)
             }
@@ -2511,8 +2554,16 @@ class MainActivity : AppCompatActivity() {
             pagedItems = page.items
             pagedDisplayedCount = page.end
             pagedLastDay = page.lastDay
-            adapter.replaceCells(prefixCells + withSortAffordance(page.cells, sortOption.label))
-            resetGridToTop(scrollRevisionAtRenderStart)
+            val newCells = prefixCells + withSortAffordance(page.cells, sortOption.label)
+            if (refreshingSameListing) {
+                // Diff instead of replace: RecyclerView offsets the scroll for rows inserted or
+                // removed above the viewport, so the tile under the user's eye stays put. An
+                // unchanged list is left alone entirely.
+                if (adapter.cells != newCells) adapter.updateCells(newCells)
+            } else {
+                adapter.replaceCells(newCells)
+                resetGridToTop(scrollRevisionAtRenderStart)
+            }
             updateFastScrollVisibility()
             binding.fastScrollIndicator.syncToRecyclerView()
         }
@@ -2768,9 +2819,7 @@ class MainActivity : AppCompatActivity() {
         /** Direct one-word person lookup: the explicit People card owns its result set. */
         peopleResultUris: Set<String>? = null,
         /** A people-containing sentence belongs in Smart even if its stripped scene text is blank. */
-        forceSmartSection: Boolean = false,
-        /** Indexing-driven re-score: update the drilled-in grid in place, keeping scroll position. */
-        preserveViewport: Boolean = false
+        forceSmartSection: Boolean = false
     ) {
         val visibleResults = results.filterNot { it.item.uri in hiddenDeletedUris }
         // Captured before the reset below: a viewport-preserving refresh keeps every row the
@@ -2802,8 +2851,11 @@ class MainActivity : AppCompatActivity() {
         if (preserveSelection && selectedSection != null && !searchLandingVisible) {
             searchSectionResults.firstOrNull { it.section == selectedSection }?.let { group ->
                 fullSearchResults = group.results
+                // The section is already on screen, so a progressive re-render (the semantic
+                // pass landing, an indexing re-score) diffs the rows underneath the user and
+                // keeps the tile they are reading. Only a new query starts the grid at the top.
                 applySortAndShow(
-                    preserveViewport = preserveViewport,
+                    preserveViewport = true,
                     previouslyDisplayed = previouslyDisplayedCount
                 )
                 return
@@ -3127,7 +3179,7 @@ class MainActivity : AppCompatActivity() {
         }
         if (preserveViewport) {
             // Diff-based in-place update: the user's scroll position and drilled-in section
-            // survive an indexing-driven re-score.
+            // survive a re-render underneath them (a progressive pass landing, an index re-score).
             adapter.updateCells(withSortAffordance(cells, sort.label))
         } else {
             adapter.replaceCells(withSortAffordance(cells, sort.label))
@@ -3990,10 +4042,10 @@ class MainActivity : AppCompatActivity() {
         else -> R.drawable.ic_deepix_ai_orb_24
     }
 
-    private fun renderCollectionAlbumDetail(album: CollectionAlbum) {
+    private fun renderCollectionAlbumDetail(album: CollectionAlbum, keepViewport: Boolean = false) {
         renderJob?.cancel()
         preAlbumDetailSection = activeSection
-        rememberAlbumsGridScroll()
+        if (!keepViewport) rememberAlbumsGridScroll()
         currentMode = Mode.CollectionAlbumDetail
         currentCollectionAlbum = album
         binding.searchPanel.visibility = View.GONE
@@ -4005,7 +4057,8 @@ class MainActivity : AppCompatActivity() {
         renderPagedTimeline(
             collectionAlbumItems(album),
             collectionAlbumEmptyCell(album),
-            collectionAlbumScopeKey(album)
+            collectionAlbumScopeKey(album),
+            keepViewport = keepViewport
         )
     }
 
@@ -5161,7 +5214,6 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                     currentAlbum = currentAlbum?.let { current -> albums.firstOrNull { it.id == current.id } }
-                    val pinnedAlbum = currentAlbum
                     if (!reRender) {
                         // The grid was already updated optimistically (delete flows). Re-rendering here
                         // would rebuild the timeline and yank the viewport back to the top, so only the
@@ -5182,11 +5234,12 @@ class MainActivity : AppCompatActivity() {
                     } else when {
                         currentMode == Mode.Search -> {
                             updateSearchMetaText()
-                            submitSearch()
+                            // Same query, fresher data: keep the drilled-in section and the
+                            // scroll position instead of restarting from the landing cards.
+                            submitSearch(liveRefresh = true)
                         }
-                        currentMode == Mode.AlbumDetail && pinnedAlbum != null ->
-                            renderAlbumDetail(pinnedAlbum)
-                        else -> renderCurrentSection()
+                        // Re-render of the listing already on screen: the user keeps their place.
+                        else -> renderCurrentState(keepViewport = true)
                     }
                     maybeStartBackgroundIndexing()
                     primeMetadataIndexAsync()
@@ -6204,8 +6257,6 @@ class MainActivity : AppCompatActivity() {
         private const val SIMILAR_IMAGE_FLOOR = 0.55f
         // Incremental browse-grid paging: first page renders fast, more append on scroll.
         // Sizes are in source items (not cells); rows/headers are derived per page.
-        private const val BROWSE_PAGE_SIZE = 120
-        private const val BROWSE_PAGE_MAX = 320
         private const val PAGE_PREFETCH_CELLS = 12
         // Two-stage startup: the first frame paints from a LIMIT-sized newest slice plus a
         // bucket-filtered pinned-albums query (so the strip is complete on paint), while the
