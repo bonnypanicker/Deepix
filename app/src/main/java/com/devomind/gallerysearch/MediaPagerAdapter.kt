@@ -21,7 +21,6 @@ import com.bumptech.glide.load.DecodeFormat
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.load.engine.GlideException
 import com.bumptech.glide.request.RequestListener
-import com.bumptech.glide.request.RequestOptions
 import com.bumptech.glide.request.target.Target
 import com.devomind.gallerysearch.databinding.ItemViewerPageBinding
 import java.util.Locale
@@ -310,10 +309,12 @@ class MediaPagerAdapter(
 
             val (overrideWidth, overrideHeight) = decodeOverridePx()
             Glide.with(binding.photoView)
-                .load(item.uri)
-                .apply(RequestOptions.frameOf(0L))
+                // The poster is a frame chosen to be representative, not frame 0: a video that
+                // fades in from black used to put a black still behind the spinner.
+                .load(VideoPoster(item.uri))
                 .format(DecodeFormat.PREFER_ARGB_8888)
-                .diskCacheStrategy(DiskCacheStrategy.AUTOMATIC)
+                // The poster is decoded from the video itself; there is no source stream to cache.
+                .diskCacheStrategy(DiskCacheStrategy.NONE)
                 .override(overrideWidth, overrideHeight)
                 .fitCenter()
                 .dontAnimate()

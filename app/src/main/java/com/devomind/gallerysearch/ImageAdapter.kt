@@ -25,6 +25,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.load.DecodeFormat
+import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.CircleCrop
 import com.devomind.gallerysearch.databinding.ItemAlbumBinding
@@ -871,8 +872,12 @@ class ImageAdapter(
             val request = if (item.mediaType == GalleryRepository.MediaType.Video) {
                 Glide.with(context)
                     .asBitmap()
-                    .load(item.uri)
-                    .apply(com.bumptech.glide.request.RequestOptions().frame(1_000_000L))
+                    // Not the raw URI: the poster loader skips a black opening frame instead of
+                    // drawing whatever happens to sit at one second in.
+                    .load(VideoPoster(item.uri))
+                    // The frame is decoded from the video on demand; there is no source stream to
+                    // cache, and a poster per tile size is not worth a disk entry.
+                    .diskCacheStrategy(DiskCacheStrategy.NONE)
                     .apply { if (fitCenter) fitCenter() else centerCrop() }
                     .override(targetW, targetH)
                     .dontAnimate()
@@ -1165,8 +1170,8 @@ class ImageAdapter(
                 val request = if (item.mediaType == GalleryRepository.MediaType.Video) {
                     Glide.with(thumbnail.context)
                         .asBitmap()
-                        .load(item.uri)
-                        .apply(com.bumptech.glide.request.RequestOptions().frame(1_000_000L))
+                        .load(VideoPoster(item.uri))
+                        .diskCacheStrategy(DiskCacheStrategy.NONE)
                         .centerCrop()
                         .override(overrideWidth, overrideHeight)
                         .placeholder(ColorDrawable(Color.rgb(17, 17, 17)))

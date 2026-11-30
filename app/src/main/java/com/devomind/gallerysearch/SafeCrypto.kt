@@ -3,7 +3,6 @@ package com.devomind.gallerysearch
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.media.MediaMetadataRetriever
 import android.net.Uri
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.io.outputstream.ZipOutputStream
@@ -116,17 +115,12 @@ object SafeCrypto {
 
     /**
      * Poster-frame JPEG for a video in the gallery, or null when no frame can be read. The grid
-     * shows a video with a still, the same way it shows a photo.
+     * shows a video with a still, the same way it shows a photo — a still worth showing, so the
+     * frame picker skips a black opening instead of taking frame 0.
      */
-    fun makeVideoThumbnailJpeg(context: Context, source: Uri): ByteArray? = runCatching {
-        val retriever = MediaMetadataRetriever()
-        try {
-            retriever.setDataSource(context, source)
-            retriever.getFrameAtTime()
-        } finally {
-            retriever.release()
-        }
-    }.getOrNull()?.let { scaleToThumbnailJpeg(it) }
+    fun makeVideoThumbnailJpeg(context: Context, source: Uri): ByteArray? =
+        VideoPosterDecoder.decode(context, source, ThumbMaxPx, ThumbMaxPx)
+            ?.let { scaleToThumbnailJpeg(it) }
 
     /**
      * Poster-frame JPEG for a video entry inside the vault archive. The frame extractor needs a
@@ -139,15 +133,8 @@ object SafeCrypto {
         val extracted = runCatching { extractEntry(zip, innerName, password, workDir) }.getOrNull()
             ?: return null
         return try {
-            runCatching {
-                val retriever = MediaMetadataRetriever()
-                try {
-                    retriever.setDataSource(extracted.absolutePath)
-                    retriever.getFrameAtTime()
-                } finally {
-                    retriever.release()
-                }
-            }.getOrNull()?.let { scaleToThumbnailJpeg(it) }
+            VideoPosterDecoder.decodeFile(extracted.absolutePath, ThumbMaxPx, ThumbMaxPx)
+                ?.let { scaleToThumbnailJpeg(it) }
         } finally {
             workDir.deleteRecursively()
         }

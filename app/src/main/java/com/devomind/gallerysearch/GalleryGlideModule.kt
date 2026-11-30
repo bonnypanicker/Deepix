@@ -37,6 +37,13 @@ class GalleryGlideModule : AppGlideModule() {
 
     override fun registerComponents(context: Context, glide: Glide, registry: Registry) {
         registry.append(InputStream::class.java, Bitmap::class.java, SvgBitmapDecoder(glide.bitmapPool))
+        // Video posters choose their own frame; Glide's built-in video decoder always honours the
+        // requested timestamp, so a video that opens on black renders a black thumbnail.
+        registry.append(
+            VideoPoster::class.java,
+            Bitmap::class.java,
+            VideoPosterLoader.Factory(context)
+        )
     }
 }
 
