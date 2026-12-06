@@ -102,6 +102,8 @@ class ProActivity : AppCompatActivity() {
         val owned = Entitlements.isUnlocked(this)
         binding.purchaseBar.visibility = if (owned) View.GONE else View.VISIBLE
         binding.ownedBar.visibility = if (owned) View.VISIBLE else View.GONE
+        // The closing banner sells the one-time terms; an owner already has them.
+        binding.lifetimeBanner.visibility = if (owned) View.GONE else View.VISIBLE
         if (owned) {
             binding.statusCaption.visibility = View.GONE
             return

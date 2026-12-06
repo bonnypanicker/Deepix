@@ -182,7 +182,10 @@
                     </LinearLayout>
                 </LinearLayout>
 
+                <!-- The closing banner. It restates the one-time terms, so an owner who lands
+                     here does not need it: renderOffer hides it once Pro is unlocked. -->
                 <LinearLayout
+                    android:id="@+id/lifetimeBanner"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="18dp"

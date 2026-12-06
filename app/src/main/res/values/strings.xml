@@ -193,7 +193,7 @@
     <string name="pro_comparison_basics">Basics</string>
     <string name="pro_comparison_all_tools">All tools</string>
     <string name="pro_lifetime_label">Pixa Pro</string>
-    <string name="pro_lifetime_detail">Unlock every current Pro feature for good.</string>
+    <string name="pro_lifetime_detail">One purchase. All premium features. No subscription.</string>
     <string name="pro_one_time">ONE TIME</string>
     <!-- What the user reached for, said back to them inside the offer. Each gate passes its own limit from
          FreeTier rather than hard-coding the number here, so the sentence and the rule cannot drift apart. -->
