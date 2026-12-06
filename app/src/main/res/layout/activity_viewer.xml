@@ -10,7 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- Top chrome: opaque Metro bar with back + centered date + favorite / similar / overflow -->
+    <!-- Top chrome: opaque Metro bar with back + date + image search / favorite / overflow -->
     <FrameLayout
         android:id="@+id/topBar"
         android:layout_width="match_parent"
@@ -36,10 +36,53 @@
                 android:src="@drawable/ic_fluent_back_24_regular"
                 android:tint="@color/metroTextPrimary" />
 
-            <View
+            <!-- Capture date occupies the middle weight, so the right-side actions can never
+                 draw over it on a narrow window. -->
+            <LinearLayout
                 android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
+                android:layout_height="64dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/mediaDate"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/open_sans_regular"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0.01"
+                    android:singleLine="true"
+                    android:textAllCaps="true"
+                    android:textColor="#F2FFFFFF"
+                    android:textSize="18sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/mediaTime"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/open_sans_regular"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0.02"
+                    android:paddingTop="3dp"
+                    android:singleLine="true"
+                    android:textColor="#BFFFFFFF"
+                    android:textSize="11sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/imageSearchBtn"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/metro_row_pressed"
+                android:contentDescription="@string/search_by_image"
+                android:padding="9dp"
+                android:src="@drawable/ic_fluent_search_24_regular"
+                android:tint="@color/metroTextPrimary" />
 
             <ImageButton
                 android:id="@+id/favoriteBtn"
@@ -60,43 +103,6 @@
                 android:padding="6dp"
                 android:src="@drawable/ic_fluent_more_24_regular"
                 android:tint="@color/metroTextPrimary" />
-        </LinearLayout>
-
-        <!-- Screen-centered capture date; sits between the side button groups. -->
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="64dp"
-            android:layout_gravity="center_horizontal"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/mediaDate"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:fontFamily="@font/open_sans_regular"
-                android:includeFontPadding="false"
-                android:letterSpacing="0.01"
-                android:singleLine="true"
-                android:textAllCaps="true"
-                android:textColor="#F2FFFFFF"
-                android:textSize="18sp"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/mediaTime"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:fontFamily="@font/open_sans_regular"
-                android:includeFontPadding="false"
-                android:letterSpacing="0.02"
-                android:paddingTop="3dp"
-                android:singleLine="true"
-                android:textColor="#BFFFFFFF"
-                android:textSize="11sp"
-                android:visibility="gone" />
         </LinearLayout>
     </FrameLayout>
 

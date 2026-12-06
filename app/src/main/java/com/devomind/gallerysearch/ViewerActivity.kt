@@ -79,8 +79,6 @@ class ViewerActivity : AppCompatActivity() {
     private var currentTags: List<com.devomind.gallerysearch.db.TagEntity> = emptyList()
     private var gestureDirection = GestureDirection.UNDETERMINED
     private var metadataJob: kotlinx.coroutines.Job? = null
-    private var findSimilarUri: String? = null
-    private var findSimilarCrop: FloatArray? = null
     private var cropMode = false
     private var enterTransitionStarted = false
 
@@ -386,6 +384,8 @@ class ViewerActivity : AppCompatActivity() {
         // query for the text was what made the date blank out and come back on every swipe.
         if (item.dateMillis > 0L) showTopDate(item.dateMillis) else hideTopDate()
         renderFavoriteState(favoritesStore.isFavorite(uri))
+        // Image search is meaningless on a video, so the magnifier is a photo-only action.
+        binding.imageSearchBtn.visibility = if (isVideo) View.GONE else View.VISIBLE
 
         setEditAction(isVideo = isVideo, playing = false)
 
@@ -459,6 +459,7 @@ class ViewerActivity : AppCompatActivity() {
         binding.infoCloseBtn.setOnClickListener { if (infoVisible) toggleInfoPanel() }
         binding.infoScrim.setOnClickListener { if (infoVisible) toggleInfoPanel() }
         binding.moreBtn.setOnClickListener { showOverflowMenu(it) }
+        binding.imageSearchBtn.setOnClickListener { showImageSearchMenu(it) }
 
         onBackPressedDispatcher.addCallback(this) {
             when {
@@ -474,8 +475,22 @@ class ViewerActivity : AppCompatActivity() {
 
     private fun searchWholeImage() {
         val item = items.getOrNull(currentPosition) ?: return
-        findSimilarUri = item.uri.toString()
-        supportFinishAfterTransition()
+        handOffImageSearch(item.uri, null)
+    }
+
+    /**
+     * Sends the query to the gallery directly instead of returning it to whoever opened the viewer.
+     * People, the external open screen and the main grid all host this viewer, and only the main
+     * grid could consume an activity result — this way every host gets the same search.
+     */
+    private fun handOffImageSearch(uri: android.net.Uri, crop: FloatArray?) {
+        val intent = Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            putExtra(ExtraFindSimilarUri, uri.toString())
+            crop?.let { putExtra(ExtraFindSimilarCrop, it) }
+        }
+        startActivity(intent)
+        finish()
     }
 
     /** Enters region-select mode: resets transforms, hides chrome, and shows the crop overlay. */
@@ -526,12 +541,32 @@ class ViewerActivity : AppCompatActivity() {
             exitCropMode()
             return
         }
-        findSimilarUri = item.uri.toString()
-        findSimilarCrop = floatArrayOf(norm.left, norm.top, norm.right, norm.bottom)
-        // Hide the crop chrome so the shared-element return transition is clean.
+        // Hide the crop chrome before leaving so no frame of it flashes over the gallery.
         binding.cropOverlay.visibility = View.GONE
         binding.cropBar.visibility = View.GONE
-        supportFinishAfterTransition()
+        handOffImageSearch(
+            item.uri,
+            floatArrayOf(norm.left, norm.top, norm.right, norm.bottom)
+        )
+    }
+
+    /**
+     * The top bar's magnifier. Visual search is the paid capability, so a free tap explains Pro
+     * instead of opening the two scopes; a Pro tap offers whole-image or region search.
+     */
+    private fun showImageSearchMenu(anchor: View) {
+        if (FreeTier.visualSearchLocked(Entitlements.isUnlocked(this))) {
+            // Straight to the card: a one-item menu that only says "you cannot" is a dead tap.
+            ProUpsell.showImageSearch(this)
+            return
+        }
+        MetroDropdownMenu.show(
+            anchor,
+            listOf(
+                MetroDropdownMenu.Item(getString(R.string.search_whole_image)) { searchWholeImage() },
+                MetroDropdownMenu.Item(getString(R.string.search_part_image)) { enterCropMode() }
+            )
+        )
     }
 
     private fun showOverflowMenu(anchor: View) {
@@ -540,16 +575,8 @@ class ViewerActivity : AppCompatActivity() {
         val options = mutableListOf<MetroDropdownMenu.Item>()
         options += MetroDropdownMenu.Item("Add tags") { openTagPicker(item) }
         if (item.mediaType != GalleryRepository.MediaType.Video) {
-            // Image-to-image search: the two scopes fly out beside the menu, since choosing a scope
-            // is a continuation of this menu rather than a new mode over the photo.
-            options += MetroDropdownMenu.Item(
-                "Search image",
-                children = listOf(
-                    MetroDropdownMenu.Item("Whole image") { searchWholeImage() },
-                    MetroDropdownMenu.Item("Part of image") { enterCropMode() }
-                ),
-                onClick = {}
-            )
+            // Image search lives on the top-bar magnifier; keeping a second copy here would let a
+            // free user route around that gate and would duplicate the same two scopes.
             options += MetroDropdownMenu.Item("Open in Google Lens") { openInGoogleLens(item) }
             if (!albumId.isNullOrBlank()) {
                 options += MetroDropdownMenu.Item("Set as album cover") { setAsAlbumCover(item) }
@@ -1504,11 +1531,8 @@ class ViewerActivity : AppCompatActivity() {
     }
 
     override fun finish() {
-        if (contentChanged || findSimilarUri != null) {
-            val data = Intent().putExtra(ExtraContentChanged, contentChanged)
-            findSimilarUri?.let { data.putExtra(ExtraFindSimilarUri, it) }
-            findSimilarCrop?.let { data.putExtra(ExtraFindSimilarCrop, it) }
-            setResult(RESULT_OK, data)
+        if (contentChanged) {
+            setResult(RESULT_OK, Intent().putExtra(ExtraContentChanged, true))
         }
         super.finish()
     }

@@ -301,7 +301,7 @@ class MainActivity : AppCompatActivity() {
     // rebuild the listing's already-displayed slice with the same affordance instead of a fresh one.
     private var pagedSortLabel = ""
 
-    private val monthFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())
+    private val monthFormatter = DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault())
         .withZone(ZoneId.systemDefault())
     private val dayFormatter = DateTimeFormatter.ofPattern("EEEE d", Locale.getDefault())
         .withZone(ZoneId.systemDefault())
@@ -342,11 +342,6 @@ class MainActivity : AppCompatActivity() {
         binding.imageGrid.cancelPendingInputEvents()
         val changed = result.data?.getBooleanExtra(ViewerActivity.ExtraContentChanged, false) == true
         if (changed) refreshVisibleItems()
-        val similarUri = result.data?.getStringExtra(ViewerActivity.ExtraFindSimilarUri)
-        if (similarUri != null) {
-            val crop = result.data?.getFloatArrayExtra(ViewerActivity.ExtraFindSimilarCrop)
-            searchSimilarImage(Uri.parse(similarUri), crop)
-        }
     }
 
     private val cleanupLauncher = registerForActivityResult(
@@ -3315,6 +3310,12 @@ class MainActivity : AppCompatActivity() {
 
     /** Image-to-image search across the whole library using the image embedding. */
     private fun searchSimilarImage(uri: Uri, cropRect: FloatArray? = null) {
+        // Defence in depth: every current caller is already gated, but no future caller should be
+        // able to reach the paid embedding pass without the unlock.
+        if (FreeTier.visualSearchLocked(Entitlements.isUnlocked(this))) {
+            ProUpsell.showImageSearch(this)
+            return
+        }
         val repo = repository ?: return
         val isRegion = cropRect != null && cropRect.size >= 4
 
@@ -4577,7 +4578,7 @@ class MainActivity : AppCompatActivity() {
                 Entitlements.isUnlocked(this)
             )
         ) {
-            ProPaywall.open(this, getString(R.string.gate_smart_albums, FreeTier.FreeSmartAlbums))
+            ProUpsell.showSmartAlbumLimit(this)
             return
         }
         val dialogView = layoutInflater.inflate(R.layout.dialog_smart_album, null)
@@ -6185,6 +6186,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        handlePendingImageSearch()
         mediaRefreshScheduler.onResume()
         startSearchHintCycle()
         // Names/relationships saved on the People or person-detail screens feed the search row.
@@ -6196,6 +6198,29 @@ class MainActivity : AppCompatActivity() {
         refreshIndexScopeUris()
         refreshSearchEmptyStateIfVisible()
         refreshBackgroundTaskRows()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+    }
+
+    /**
+     * A Pro image search started in the viewer arrives here as an intent extra, from the main
+     * grid, People or the external open screen alike. Consume the extra so a later resume does
+     * not repeat the search.
+     */
+    private fun handlePendingImageSearch() {
+        val incoming = intent ?: return
+        val similarUri = incoming.getStringExtra(ViewerActivity.ExtraFindSimilarUri) ?: return
+        val crop = incoming.getFloatArrayExtra(ViewerActivity.ExtraFindSimilarCrop)
+        incoming.removeExtra(ViewerActivity.ExtraFindSimilarUri)
+        incoming.removeExtra(ViewerActivity.ExtraFindSimilarCrop)
+        if (FreeTier.visualSearchLocked(Entitlements.isUnlocked(this))) {
+            ProUpsell.showImageSearch(this)
+        } else {
+            searchSimilarImage(Uri.parse(similarUri), crop)
+        }
     }
 
     override fun onPause() {

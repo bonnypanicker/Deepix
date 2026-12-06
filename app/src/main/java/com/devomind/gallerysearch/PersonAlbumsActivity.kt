@@ -11,6 +11,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.work.WorkInfo
@@ -41,6 +42,8 @@ class PersonAlbumsActivity : AppCompatActivity() {
     private var lastFaceCount = 0
     private var faceWorkInfos: List<WorkInfo> = emptyList()
     private var lastPersonsSeen = -1
+    private var peopleUpsellChecked = false
+    private var peopleUpsellArmed = false
     private val coverCache = object : LruCache<String, android.graphics.Bitmap>(CoverCacheKb) {
         override fun sizeOf(key: String, bitmap: android.graphics.Bitmap): Int =
             bitmap.allocationByteCount / 1024
@@ -56,6 +59,7 @@ class PersonAlbumsActivity : AppCompatActivity() {
         setContentView(binding.root)
         applyInsets()
         applyResponsiveChrome()
+        peopleUpsellArmed = savedInstanceState == null
 
         binding.backBtn.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
         binding.emptyAction.setOnClickListener {
@@ -181,6 +185,20 @@ class PersonAlbumsActivity : AppCompatActivity() {
             binding.emptyState.visibility = if (people.isEmpty()) View.VISIBLE else View.GONE
             binding.peopleGrid.visibility = if (people.isEmpty()) View.GONE else View.VISIBLE
             updateEmptyState()
+            // Naming is only worth advertising once there is a face to name, and only on a fresh
+            // opening: loadPeople also runs on resume and rotation, which are not new visits.
+            // The armed flag is consumed by the first completed load, so people appearing later
+            // while this screen is resumed cannot turn a resume into a counted open.
+            val freshOpen = peopleUpsellArmed
+            peopleUpsellArmed = false
+            if (freshOpen && !peopleUpsellChecked && people.isNotEmpty()) {
+                peopleUpsellChecked = true
+                binding.root.postDelayed({
+                    if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                        ProUpsell.showPeopleIfDue(this@PersonAlbumsActivity)
+                    }
+                }, UPSELL_DELAY_MS)
+            }
         }
     }
 
@@ -393,6 +411,7 @@ class PersonAlbumsActivity : AppCompatActivity() {
 
     companion object {
         private const val HeroTitleSp = 40f
+        private const val UPSELL_DELAY_MS = 450L
         // The card's own minimum: a 92dp cover, its padding, and room for a name under it.
         private const val PeopleCardMinWidthDp = 112f
         private const val MaxPeopleColumns = 6

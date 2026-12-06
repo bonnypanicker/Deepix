@@ -20,6 +20,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.work.WorkInfo
@@ -123,6 +124,7 @@ class SmartCleanupActivity : AppCompatActivity() {
 
     private var scanRunning = false
     private var paused = false
+    private var cleanupUpsellChecked = false
     private var userStopped = false
     private var scanComplete = false
     private var progressDone = 0
@@ -240,6 +242,16 @@ class SmartCleanupActivity : AppCompatActivity() {
         observeCompression()
         if (!paused) startScan()
         updateScanControls()
+        // One count per opening, never per resume or rotation: a return from the Pro page or a
+        // detail view is not a new visit, so the cadence only advances on a fresh activity.
+        if (savedInstanceState == null && !cleanupUpsellChecked) {
+            cleanupUpsellChecked = true
+            binding.root.postDelayed({
+                if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                    ProUpsell.showCleanupIfDue(this)
+                }
+            }, UPSELL_DELAY_MS)
+        }
     }
 
     /** Batch ids whose results were already applied, so the observer stays idempotent across
@@ -1219,5 +1231,6 @@ class SmartCleanupActivity : AppCompatActivity() {
         const val ExtraContentChanged = "content_changed"
         private const val COMPRESSIBLE_SORT_SCOPE = "cleanup_compressible"
         private const val HERO_TITLE_SP = 40f
+        private const val UPSELL_DELAY_MS = 450L
     }
 }

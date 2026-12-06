@@ -786,7 +786,7 @@ class SafeActivity : AppCompatActivity() {
 
     /**
      * The one door into the vault: the gallery's move, the cleanup screen's move and this screen's own
-     * picker all land here, so the free tier's 50-photo cap is enforced once, before a single byte is
+     * picker all land here, so the free tier's 25-photo cap is enforced once, before a single byte is
      * written.
      *
      * The count comes from the vault's own directory rather than the loaded grid, because a move handed

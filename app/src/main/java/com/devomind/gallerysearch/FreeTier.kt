@@ -23,10 +23,13 @@ object FreeTier {
     const val FreeAccents = 3
 
     /** Photos the Safe holds for free. Only moving a photo IN is charged — restoring is never blocked. */
-    const val FreeSafePhotos = 50
+    const val FreeSafePhotos = 25
 
     /** Smart albums a free user can create. Refreshing, renaming and re-prompting an existing one is not. */
-    const val FreeSmartAlbums = 5
+    const val FreeSmartAlbums = 3
+
+    /** Visual search — a selected photo or region as the query — is the paid capability. Text search is not. */
+    fun visualSearchLocked(unlocked: Boolean): Boolean = !unlocked
 
     /**
      * Cleanup categories that need the unlock: the ones whose lists only exist because the scan did work

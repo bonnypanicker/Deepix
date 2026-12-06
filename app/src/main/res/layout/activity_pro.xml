@@ -156,6 +156,11 @@
                         <TextView style="@style/ProComparisonProValue" android:text="@string/pro_comparison_included" />
                     </LinearLayout>
                     <LinearLayout style="@style/ProComparisonRow">
+                        <TextView style="@style/ProComparisonLabel" android:text="@string/pro_comparison_image_search" />
+                        <TextView style="@style/ProComparisonFreeValue" android:text="@string/pro_comparison_dash" />
+                        <TextView style="@style/ProComparisonProValue" android:text="@string/pro_comparison_included" />
+                    </LinearLayout>
+                    <LinearLayout style="@style/ProComparisonRow">
                         <TextView style="@style/ProComparisonLabel" android:text="@string/pro_comparison_safe" />
                         <TextView android:id="@+id/freeSafe" style="@style/ProComparisonFreeValue" tools:text="50 photos" />
                         <TextView style="@style/ProComparisonProValue" android:text="@string/pro_comparison_unlimited" />

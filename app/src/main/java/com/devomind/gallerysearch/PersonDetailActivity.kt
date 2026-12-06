@@ -46,7 +46,7 @@ class PersonDetailActivity : AppCompatActivity() {
     private var personId: Long = 0L
     private var currentPerson: com.devomind.gallerysearch.db.PersonEntity? = null
 
-    private val monthFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())
+    private val monthFormatter = DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault())
         .withZone(ZoneId.systemDefault())
     private val dayFormatter = DateTimeFormatter.ofPattern("EEE, d", Locale.getDefault())
         .withZone(ZoneId.systemDefault())

@@ -26,6 +26,7 @@ object IndexPreferences {
     private const val KeyLastWaitReason = "index_last_wait_reason"
     private const val KeyIndexErrorRetries = "index_error_retries"
     private const val KeySmartAlbumOnboardingDismissed = "smart_album_onboarding_dismissed"
+    private const val KeyProUpsellOpenPrefix = "pro_upsell_opens_"
     private const val KeyIndexProgressPercent = "index_progress_percent"
     private const val KeyBlurSensitive = "blur_sensitive_content"
     private const val KeyRecycleBinEnabled = "recycle_bin_enabled"
@@ -282,6 +283,20 @@ object IndexPreferences {
             .edit()
             .putBoolean(KeySmartAlbumOnboardingDismissed, true)
             .apply()
+    }
+
+    /** How many times a screen has been opened since the Pro card was last considered. */
+    fun proUpsellOpenCount(context: Context, surface: String): Int =
+        context.getSharedPreferences(PrefName, Context.MODE_PRIVATE)
+            .getInt(KeyProUpsellOpenPrefix + surface, 0)
+
+    /** Counts one open of [surface] and returns the new count, so cadence stays a pure decision. */
+    fun nextProUpsellOpen(context: Context, surface: String): Int {
+        val prefs = context.getSharedPreferences(PrefName, Context.MODE_PRIVATE)
+        val key = KeyProUpsellOpenPrefix + surface
+        val next = prefs.getInt(key, 0) + 1
+        prefs.edit().putInt(key, next).apply()
+        return next
     }
 
     // ---- One-time gesture hints (each shown once, then never again) ----

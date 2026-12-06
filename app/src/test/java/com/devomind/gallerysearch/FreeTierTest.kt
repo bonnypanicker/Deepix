@@ -31,6 +31,18 @@ class FreeTierTest {
     }
 
     @Test
+    fun theShippedFreeLimitsAreThreeAlbumsAndTwentyFiveSafePhotos() {
+        assertEquals(3, FreeTier.FreeSmartAlbums)
+        assertEquals(25, FreeTier.FreeSafePhotos)
+    }
+
+    @Test
+    fun visualSearchIsPaidAtEveryEntryPoint() {
+        assertTrue(FreeTier.visualSearchLocked(unlocked = false))
+        assertFalse(FreeTier.visualSearchLocked(unlocked = true))
+    }
+
+    @Test
     fun theSafeCountsWhatIsAlreadyInIt() {
         assertEquals(FreeTier.FreeSafePhotos, FreeTier.safeRoom(0, false))
         assertEquals(1, FreeTier.safeRoom(FreeTier.FreeSafePhotos - 1, false))

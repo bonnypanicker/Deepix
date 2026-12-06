@@ -82,3 +82,6 @@ gallerysearch_log.txt
 
 # Legal web hosting directory (not part of Android app)
 pixa-legal/
+
+# Local agent scratch (plans, ledgers, logs)
+.superpowers/
