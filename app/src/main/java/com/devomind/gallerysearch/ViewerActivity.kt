@@ -4,6 +4,7 @@ import android.app.RecoverableSecurityException
 import android.app.WallpaperManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ContentUris
 import android.content.Intent
 import android.graphics.Color
@@ -578,6 +579,7 @@ class ViewerActivity : AppCompatActivity() {
             // Image search lives on the top-bar magnifier; keeping a second copy here would let a
             // free user route around that gate and would duplicate the same two scopes.
             options += MetroDropdownMenu.Item("Open in Google Lens") { openInGoogleLens(item) }
+            options += MetroDropdownMenu.Item("Copy image") { copyImageToClipboard(item) }
             if (!albumId.isNullOrBlank()) {
                 options += MetroDropdownMenu.Item("Set as album cover") { setAsAlbumCover(item) }
             }
@@ -605,6 +607,28 @@ class ViewerActivity : AppCompatActivity() {
         contentChanged = true
         val label = albumName.ifBlank { "album" }
         MetroBanner.show(this, "Set as cover for $label")
+    }
+
+    /**
+     * Puts the photo on the system clipboard as a content URI. The system grants the pasting app
+     * temporary read access to a URI clip, so nothing has to be decoded or duplicated.
+     */
+    private fun copyImageToClipboard(item: GalleryRepository.MediaItem) {
+        if (item.mediaType == GalleryRepository.MediaType.Video) {
+            MetroBanner.show(this, "Copy is available for photos only")
+            return
+        }
+        val clipboard = getSystemService(ClipboardManager::class.java)
+        if (clipboard == null) {
+            MetroBanner.show(this, "Could not copy image")
+            return
+        }
+        val label = item.displayName?.takeIf { it.isNotBlank() } ?: "Pixa photo"
+        clipboard.setPrimaryClip(ClipData.newUri(contentResolver, label, item.uri))
+        // Android 13 and later draw their own clipboard confirmation; a second banner would double it.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            MetroBanner.show(this, "Image copied to clipboard")
+        }
     }
 
     private fun openInGoogleLens(item: GalleryRepository.MediaItem) {
