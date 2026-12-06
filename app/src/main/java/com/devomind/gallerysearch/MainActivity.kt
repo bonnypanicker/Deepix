@@ -4655,25 +4655,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * The free allowance, stated once, right after the first smart album exists. Deferred a beat so the
-     * new album is on screen first, and only marked as shown if it really appeared: a notice nobody saw
-     * must not spend the one time it was due.
+     * The free allowance, stated after every smart album is saved ("1 of 3", "2 of 3", "3 of 3"), so
+     * the cap is known before the fourth attempt rather than discovered there. Deferred a beat so the
+     * new album is on screen first.
      */
     private fun maybeShowSmartAlbumNotice() {
         val used = collectionAlbums.count { it.kind == AlbumKind.Smart }
-        val due = FreeTier.smartAlbumNoticeDue(
-            used = used,
-            unlocked = Entitlements.isUnlocked(this),
-            shownBefore = IndexPreferences.isSmartAlbumNoticeShown(this)
-        )
-        if (!due) return
+        if (!FreeTier.smartAlbumNoticeDue(used, Entitlements.isUnlocked(this))) return
         binding.root.postDelayed({
             if (isFinishing || isDestroyed ||
                 !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
             ) {
                 return@postDelayed
             }
-            IndexPreferences.setSmartAlbumNoticeShown(this)
             ProUpsell.showSmartAlbumProgress(this, used)
         }, SmartAlbumNoticeDelayMs)
     }

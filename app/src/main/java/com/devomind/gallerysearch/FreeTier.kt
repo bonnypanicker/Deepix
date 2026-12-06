@@ -64,12 +64,13 @@ object FreeTier {
         !unlocked && existing >= FreeSmartAlbums
 
     /**
-     * The one-time notice due right after the first smart album is saved. The allowance is stated by
-     * the app that granted it, not by a refusal at the third, and "once" survives deleting the album:
-     * [shownBefore] is the persisted flag, not the current count.
+     * The notice due after a smart album is saved: every creation states where a free user stands
+     * ("1 of 3", "2 of 3", "3 of 3"), so the cap is never a surprise at the fourth attempt. [used]
+     * is the count after the save; the range guard keeps a refunded paid user past the cap from
+     * being told "7 of 3".
      */
-    fun smartAlbumNoticeDue(used: Int, unlocked: Boolean, shownBefore: Boolean): Boolean =
-        !unlocked && !shownBefore && used == 1
+    fun smartAlbumNoticeDue(used: Int, unlocked: Boolean): Boolean =
+        !unlocked && used in 1..FreeSmartAlbums
 
     fun cleanupLocked(category: CleanupAnalyzer.Category, unlocked: Boolean): Boolean =
         !unlocked && category in PaidCleanupCategories

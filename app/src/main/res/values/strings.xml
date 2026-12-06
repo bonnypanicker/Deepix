@@ -206,6 +206,7 @@
     <string name="gate_image_search">Search by image is part of Pixa Pro.</string>
     <string name="upsell_not_now">Not now</string>
     <string name="upsell_see_pro">See Pixa Pro</string>
+    <string name="upsell_get_pro">Get Pro</string>
     <string name="upsell_image_title">Search with a photo, not a word</string>
     <string name="upsell_image_body">Pixa Pro finds the same scene, object or place across your library — from a whole photo or just part of one. Everything stays on this phone.</string>
     <string name="upsell_image_benefit_whole">Search from any photo</string>

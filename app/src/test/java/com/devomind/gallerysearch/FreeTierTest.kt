@@ -96,15 +96,14 @@ class FreeTierTest {
     }
 
     @Test
-    fun theSmartAlbumAllowanceIsStatedOnceAfterTheFirstAlbum() {
-        assertTrue(FreeTier.smartAlbumNoticeDue(used = 1, unlocked = false, shownBefore = false))
-        // Not on an empty page, and not again on the second or third album.
-        assertFalse(FreeTier.smartAlbumNoticeDue(used = 0, unlocked = false, shownBefore = false))
-        assertFalse(FreeTier.smartAlbumNoticeDue(used = 2, unlocked = false, shownBefore = false))
-        assertFalse(FreeTier.smartAlbumNoticeDue(used = 3, unlocked = false, shownBefore = false))
-        // Deleting every album and starting over must not bring the notice back.
-        assertFalse(FreeTier.smartAlbumNoticeDue(used = 1, unlocked = false, shownBefore = true))
+    fun theSmartAlbumAllowanceIsStatedAfterEveryCreation() {
+        assertTrue(FreeTier.smartAlbumNoticeDue(used = 1, unlocked = false))
+        assertTrue(FreeTier.smartAlbumNoticeDue(used = 2, unlocked = false))
+        assertTrue(FreeTier.smartAlbumNoticeDue(used = 3, unlocked = false))
+        // No notice on an empty page, and none past the cap a refunded user could still hold.
+        assertFalse(FreeTier.smartAlbumNoticeDue(used = 0, unlocked = false))
+        assertFalse(FreeTier.smartAlbumNoticeDue(used = 4, unlocked = false))
         // Someone who already paid is never told about a limit they do not have.
-        assertFalse(FreeTier.smartAlbumNoticeDue(used = 1, unlocked = true, shownBefore = false))
+        assertFalse(FreeTier.smartAlbumNoticeDue(used = 1, unlocked = true))
     }
 }

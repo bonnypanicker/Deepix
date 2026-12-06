@@ -19,8 +19,8 @@ import com.devomind.gallerysearch.databinding.DialogProUpsellBinding
  * and leaves a plain "Not now". The paid page remains one tap away for anyone who wants it.
  *
  * Smart Cleanup and People open for reasons of their own, so their cards are rationed by
- * [ProUpsellCadence]. Image search and the smart-album cap are direct answers to a tap and appear
- * when that tap happens.
+ * [ProUpsellCadence]. Image search, the smart-album cap and the count after each smart album is
+ * saved are direct answers to something the user just did, and appear when that happens.
  */
 object ProUpsell {
 
@@ -51,8 +51,8 @@ object ProUpsell {
     )
 
     /**
-     * The one-time notice after the first smart album is saved. It answers "what did I just get, and
-     * what happens at 4" while the album is still on screen, so the cap is never a surprise later.
+     * The notice after each smart album is saved. It answers "where am I, and what happens at 4"
+     * while the album is still on screen, so the cap is never a surprise later.
      */
     fun showSmartAlbumProgress(activity: Activity, used: Int) = show(
         activity = activity,
@@ -64,7 +64,8 @@ object ProUpsell {
             R.string.upsell_albums_benefit_unlimited,
             R.string.upsell_albums_benefit_reuse
         ),
-        reason = activity.getString(R.string.gate_smart_albums, FreeTier.FreeSmartAlbums)
+        reason = activity.getString(R.string.gate_smart_albums, FreeTier.FreeSmartAlbums),
+        positiveLabel = activity.getString(R.string.upsell_get_pro)
     )
 
     /** The third opening of Smart Cleanup, never the first or a return from a detail page. */
@@ -108,12 +109,14 @@ object ProUpsell {
         title: String,
         body: String,
         benefits: List<Int>,
-        reason: String
+        reason: String,
+        positiveLabel: String? = null
     ) {
         if (Entitlements.isUnlocked(activity)) return
         val binding = DialogProUpsellBinding.inflate(activity.layoutInflater)
         binding.upsellTitle.text = title
         binding.upsellBody.text = body
+        if (positiveLabel != null) binding.upsellPositive.text = positiveLabel
         benefits.forEach { binding.upsellBenefits.addView(benefitRow(activity, it)) }
 
         val dialog = AlertDialog.Builder(activity, R.style.Theme_GallerySearch_Dialog)
