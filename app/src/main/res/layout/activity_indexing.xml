@@ -233,45 +233,52 @@
                         android:focusable="false" />
                 </LinearLayout>
 
-                <!-- ===================== FOLDERS ===================== -->
-                <TextView
-                    style="@style/SettingsSectionHeader"
-                    android:text="@string/section_folders" />
-
+                <!-- ===================== FOLDERS (Pixa Pro: the picker is paid) ===================== -->
                 <LinearLayout
-                    android:id="@+id/rowSelectAll"
-                    style="@style/SettingsRow">
-
-                    <LinearLayout style="@style/SettingsRowText">
-
-                        <TextView style="@style/SettingsRowTitle" android:text="@string/select_all_folders" />
-                    </LinearLayout>
-
-                    <CheckBox
-                        android:id="@+id/checkSelectAll"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:buttonTint="?attr/colorAccent"
-                        android:clickable="false"
-                        android:focusable="false" />
-                </LinearLayout>
-
-                <View style="@style/SettingsDivider" />
-
-                <ProgressBar
-                    android:id="@+id/loading"
-                    style="?android:attr/progressBarStyle"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="24dp"
-                    android:indeterminateTint="?attr/accentColor" />
-
-                <LinearLayout
-                    android:id="@+id/foldersContainer"
+                    android:id="@+id/foldersSection"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical" />
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/SettingsSectionHeader"
+                        android:text="@string/section_folders" />
+
+                    <LinearLayout
+                        android:id="@+id/rowSelectAll"
+                        style="@style/SettingsRow">
+
+                        <LinearLayout style="@style/SettingsRowText">
+
+                            <TextView style="@style/SettingsRowTitle" android:text="@string/select_all_folders" />
+                        </LinearLayout>
+
+                        <CheckBox
+                            android:id="@+id/checkSelectAll"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:buttonTint="?attr/colorAccent"
+                            android:clickable="false"
+                            android:focusable="false" />
+                    </LinearLayout>
+
+                    <View style="@style/SettingsDivider" />
+
+                    <ProgressBar
+                        android:id="@+id/loading"
+                        style="?android:attr/progressBarStyle"
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="24dp"
+                        android:indeterminateTint="?attr/accentColor" />
+
+                    <LinearLayout
+                        android:id="@+id/foldersContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
             </LinearLayout>
         </ScrollView>
     </LinearLayout>

@@ -159,10 +159,14 @@ object IndexPreferences {
             .apply()
     }
 
-    /** Limit background indexing to while the device is charging. */
+    /**
+     * Limit background indexing to while the device is charging. On by default: the pass loads the
+     * model and encodes the library, which is exactly the work that should wait for wall power. The
+     * Indexing page keeps the switch, so a user who prefers otherwise can still opt out.
+     */
     fun isChargingOnlyIndexing(context: Context): Boolean {
         return context.getSharedPreferences(PrefName, Context.MODE_PRIVATE)
-            .getBoolean(KeyChargingOnly, false)
+            .getBoolean(KeyChargingOnly, true)
     }
 
     fun setChargingOnlyIndexing(context: Context, enabled: Boolean) {

@@ -96,6 +96,12 @@ class FreeTierTest {
     }
 
     @Test
+    fun choosingWhichFoldersToIndexIsPaid() {
+        assertTrue(FreeTier.customIndexFoldersLocked(unlocked = false))
+        assertFalse(FreeTier.customIndexFoldersLocked(unlocked = true))
+    }
+
+    @Test
     fun theSmartAlbumAllowanceIsStatedAfterEveryCreation() {
         assertTrue(FreeTier.smartAlbumNoticeDue(used = 1, unlocked = false))
         assertTrue(FreeTier.smartAlbumNoticeDue(used = 2, unlocked = false))

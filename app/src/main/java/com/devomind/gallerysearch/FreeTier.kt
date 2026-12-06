@@ -74,4 +74,10 @@ object FreeTier {
 
     fun cleanupLocked(category: CleanupAnalyzer.Category, unlocked: Boolean): Boolean =
         !unlocked && category in PaidCleanupCategories
+
+    /**
+     * Choosing a subset of folders to index is the paid capability. The free app indexes every folder,
+     * which is also the default scope, so nothing is taken away - only the picker is.
+     */
+    fun customIndexFoldersLocked(unlocked: Boolean): Boolean = !unlocked
 }

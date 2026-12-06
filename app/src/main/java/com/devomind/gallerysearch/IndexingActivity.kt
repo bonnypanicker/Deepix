@@ -22,9 +22,11 @@ import kotlinx.coroutines.withContext
  *
  *  - **Status** — live WorkManager progress (percent + "N of M photos"), with a single
  *    pause/play toggle beside the progress bar (play also means start / resume / re-index).
- *  - **Power** — "index only while charging" and its sub-option "night charging only" (10 PM–7 AM).
+ *  - **Power** — "index only while charging" (on by default) and its sub-option "night charging
+ *    only" (10 PM–7 AM).
  *  - **Folders** — which device folders the AI index covers (checkboxes + a select-all master toggle).
  *    Independent of the gallery view; every photo still shows. Empty selection means "all folders".
+ *    The picker is Pixa Pro; a free user indexes every folder, which is the default scope.
  *  - **Media Processing** — a plain-language explainer of what the on-device scan does; the section
  *    is hidden in the layout, its copy kept for when it returns.
  *
@@ -77,6 +79,19 @@ class IndexingActivity : AppCompatActivity() {
 
         bindStatus()
         bindPower()
+        bindFolders()
+    }
+
+    /**
+     * Free users index every folder; the picker that narrows the scope is Pixa Pro, so the whole
+     * section is absent for them rather than a row of dead checkboxes. The default scope is already
+     * "all folders", so nothing they had is taken away.
+     */
+    private fun bindFolders() {
+        if (FreeTier.customIndexFoldersLocked(Entitlements.isUnlocked(this))) {
+            binding.foldersSection.visibility = View.GONE
+            return
+        }
         loadFolders()
     }
 
