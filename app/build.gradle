@@ -20,6 +20,13 @@ kapt {
     }
 }
 
+// True when this invocation builds an app bundle ("Build Bundle(s)" / "Generate Signed Bundle" in
+// Android Studio). ABI splits are an APK concept and must be off for bundle tasks; see the splits
+// block below for why.
+def buildingBundle = gradle.startParameter.taskNames.any {
+    it.toLowerCase().contains("bundle")
+}
+
 android {
     namespace "com.devomind.gallerysearch"
     compileSdk 36
@@ -77,9 +84,15 @@ android {
     // ONNX Runtime bundles a native library per CPU architecture. Emit the normal device-specific
     // APKs instead of one universal APK containing all four copies; every supported ABI remains
     // available, while each installed APK is substantially smaller.
+    //
+    // An app bundle must not carry ABI splits: with them on, AGP 8.11 runs R8 once per split and
+    // leaves a shrunk-resources-proto-format-<abi>.ap_ per architecture in the bundle's output, then
+    // fails with "Multiple shrunk-resources files found" (issuetracker.google.com/402800800).
+    // Splits only serve the APK tasks, so they are switched off when a bundle task is requested.
+    // Play still splits the AAB by ABI on install, and assembleRelease keeps producing the four APKs.
     splits {
         abi {
-            enable true
+            enable = !buildingBundle
             reset()
             include "arm64-v8a", "armeabi-v7a", "x86", "x86_64"
             universalApk false
