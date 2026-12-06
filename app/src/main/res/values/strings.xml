@@ -171,6 +171,30 @@
     <string name="pro_add_cleanup_detail">Free: duplicates, similar shots, screenshots &amp; quality checks</string>
     <string name="pro_add_compression_detail">Free: %1$d photo per run</string>
     <string name="pro_add_albums_detail">Free: %1$d smart albums</string>
+    <string name="pro_comparison_title">Everything, without the limits.</string>
+    <string name="pro_comparison_body">Keep the private, on-device gallery you already use. Pro only lifts the limits on the tools that need it.</string>
+    <string name="pro_comparison_kicker">What changes with Pro</string>
+    <string name="pro_comparison_free">Free</string>
+    <string name="pro_comparison_accents">Accent colors</string>
+    <string name="pro_comparison_people">Name people</string>
+    <string name="pro_comparison_safe">Safe</string>
+    <string name="pro_comparison_compression">Batch compression</string>
+    <string name="pro_comparison_cleanup">Smart cleanup</string>
+    <string name="pro_comparison_albums">Smart albums</string>
+    <string name="pro_comparison_accents_free">%1$d colors</string>
+    <string name="pro_comparison_safe_free">%1$d photos</string>
+    <string name="pro_comparison_compression_free">%1$d photo</string>
+    <string name="pro_comparison_albums_free">%1$d albums</string>
+    <string name="pro_comparison_all">All</string>
+    <string name="pro_comparison_dash">&#8212;</string>
+    <string name="pro_comparison_included">Included</string>
+    <string name="pro_comparison_unlimited">Unlimited</string>
+    <string name="pro_comparison_full_selection">Full selection</string>
+    <string name="pro_comparison_basics">Basics</string>
+    <string name="pro_comparison_all_tools">All tools</string>
+    <string name="pro_lifetime_label">Pixa Pro</string>
+    <string name="pro_lifetime_detail">Unlock every current Pro feature for good.</string>
+    <string name="pro_one_time">ONE TIME</string>
     <!-- What the user reached for, said back to them inside the offer. Each gate passes its own limit from
          FreeTier rather than hard-coding the number here, so the sentence and the rule cannot drift apart. -->
     <string name="gate_accent">More accent colors are part of Pixa Pro.</string>

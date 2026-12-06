@@ -4,9 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
-import android.view.Gravity
 import android.view.View
-import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -41,7 +39,6 @@ class ProActivity : AppCompatActivity() {
         binding = ActivityProBinding.inflate(layoutInflater)
         setContentView(binding.root)
         applyInsets()
-        applyResponsiveChrome()
 
         binding.backBtn.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
         binding.closeBtn.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
@@ -75,11 +72,6 @@ class ProActivity : AppCompatActivity() {
         super.onPause()
     }
 
-    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
-        super.onConfigurationChanged(newConfig)
-        applyResponsiveChrome()
-    }
-
     private fun applyInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.proRoot) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -89,27 +81,13 @@ class ProActivity : AppCompatActivity() {
         }
     }
 
-    /**
-     * The mosaic is drawn for this app's reference width, so it is given exactly that much room and no
-     * more: on a wide window the gutters take 40dp and the rest of the width would only make the tiles
-     * huge. A short window cannot afford 200dp of picture either, so the same clamp tightens there.
-     */
-    private fun applyResponsiveChrome() {
-        Responsive.applyTitleText(binding.proTitle, this, HERO_TITLE_SP)
-        val capDp = if (Responsive.cramped(this)) HERO_CRAMPED_WIDTH_DP else HERO_MAX_WIDTH_DP
-        val params = binding.heroIllustration.layoutParams as LinearLayout.LayoutParams
-        params.width = minOf(resources.displayMetrics.widthPixels - dp(40), dp(capDp))
-        params.gravity = Gravity.CENTER_HORIZONTAL
-        binding.heroIllustration.layoutParams = params
-    }
-
-    /** The Pro-half of the offer, said in the same numbers the features enforce. */
+    /** The comparison values come from the same free-tier limits the features enforce. */
     private fun renderLimits() {
-        binding.proDetailAccents.text = getString(R.string.pro_add_accents_detail, FreeTier.FreeAccents)
-        binding.proDetailSafe.text = getString(R.string.pro_add_safe_detail, FreeTier.FreeSafePhotos)
-        binding.proDetailCompression.text =
-            getString(R.string.pro_add_compression_detail, FreeTier.FreeCompressionPhotos)
-        binding.proDetailAlbums.text = getString(R.string.pro_add_albums_detail, FreeTier.FreeSmartAlbums)
+        binding.freeAccents.text = getString(R.string.pro_comparison_accents_free, FreeTier.FreeAccents)
+        binding.freeSafe.text = getString(R.string.pro_comparison_safe_free, FreeTier.FreeSafePhotos)
+        binding.freeCompression.text =
+            getString(R.string.pro_comparison_compression_free, FreeTier.FreeCompressionPhotos)
+        binding.freeAlbums.text = getString(R.string.pro_comparison_albums_free, FreeTier.FreeSmartAlbums)
     }
 
     /** What the user reached for, when a gate sent them here rather than the drawer or the settings row. */
@@ -152,10 +130,6 @@ class ProActivity : AppCompatActivity() {
     companion object {
         /** The sentence a gate showed, repeated here above the price. */
         const val ExtraReason = "pro_reason"
-
-        private const val HERO_TITLE_SP = 40f
-        private const val HERO_MAX_WIDTH_DP = 420
-        private const val HERO_CRAMPED_WIDTH_DP = 220
 
         fun intent(context: Context, reason: String? = null): Intent =
             Intent(context, ProActivity::class.java).apply {
