@@ -62,7 +62,7 @@ class ViewerActivity : AppCompatActivity() {
     private var controlsVisible = true
     private var infoVisible = false
     private var contentChanged = false
-    private val topDateFormat = SimpleDateFormat("d MMMM yyyy", Locale.getDefault())
+    private val topDateFormat = SimpleDateFormat("d MMM", Locale.getDefault())
     private val topTimeFormat = SimpleDateFormat("h:mm a", Locale.getDefault())
     private val infoDateFormat = SimpleDateFormat("MMMM d, yyyy  h:mm a", Locale.getDefault())
     private val autoHideHandler = Handler(Looper.getMainLooper())

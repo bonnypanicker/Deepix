@@ -36,43 +36,10 @@
                 android:src="@drawable/ic_fluent_back_24_regular"
                 android:tint="@color/metroTextPrimary" />
 
-            <!-- Capture date occupies the middle weight, so the right-side actions can never
-                 draw over it on a narrow window. -->
-            <LinearLayout
+            <View
                 android:layout_width="0dp"
-                android:layout_height="64dp"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/mediaDate"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:fontFamily="@font/open_sans_regular"
-                    android:includeFontPadding="false"
-                    android:letterSpacing="0.01"
-                    android:singleLine="true"
-                    android:textAllCaps="true"
-                    android:textColor="#F2FFFFFF"
-                    android:textSize="18sp"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/mediaTime"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:fontFamily="@font/open_sans_regular"
-                    android:includeFontPadding="false"
-                    android:letterSpacing="0.02"
-                    android:paddingTop="3dp"
-                    android:singleLine="true"
-                    android:textColor="#BFFFFFFF"
-                    android:textSize="11sp"
-                    android:visibility="gone" />
-            </LinearLayout>
+                android:layout_height="1dp"
+                android:layout_weight="1" />
 
             <ImageButton
                 android:id="@+id/imageSearchBtn"
@@ -103,6 +70,43 @@
                 android:padding="6dp"
                 android:src="@drawable/ic_fluent_more_24_regular"
                 android:tint="@color/metroTextPrimary" />
+        </LinearLayout>
+
+        <!-- Screen-centred capture date; the short "5 DEC" format keeps it clear of the actions. -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="64dp"
+            android:layout_gravity="center_horizontal"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/mediaDate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="@font/open_sans_regular"
+                android:includeFontPadding="false"
+                android:letterSpacing="0.01"
+                android:singleLine="true"
+                android:textAllCaps="true"
+                android:textColor="#F2FFFFFF"
+                android:textSize="18sp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/mediaTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="@font/open_sans_regular"
+                android:includeFontPadding="false"
+                android:letterSpacing="0.02"
+                android:paddingTop="3dp"
+                android:singleLine="true"
+                android:textColor="#BFFFFFFF"
+                android:textSize="11sp"
+                android:visibility="gone" />
         </LinearLayout>
     </FrameLayout>
 
