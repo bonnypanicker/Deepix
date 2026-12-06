@@ -233,7 +233,7 @@
                         android:focusable="false" />
                 </LinearLayout>
 
-                <!-- ===================== FOLDERS (Pixa Pro: the picker is paid) ===================== -->
+                <!-- ============ FOLDERS (free: list stays, the choice is Pro) ============ -->
                 <LinearLayout
                     android:id="@+id/foldersSection"
                     android:layout_width="match_parent"
@@ -243,6 +243,31 @@
                     <TextView
                         style="@style/SettingsSectionHeader"
                         android:text="@string/section_folders" />
+
+                    <LinearLayout
+                        android:id="@+id/foldersProRow"
+                        style="@style/SettingsRow">
+
+                        <LinearLayout style="@style/SettingsRowText">
+
+                            <TextView style="@style/SettingsRowTitle" android:text="@string/index_folders_pro_title" />
+
+                            <TextView style="@style/SettingsRowSubtitle" android:text="@string/index_folders_pro_body" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/foldersProBtn"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/open_sans_regular"
+                            android:includeFontPadding="false"
+                            android:letterSpacing="0.06"
+                            android:text="@string/upsell_get_pro"
+                            android:textColor="?attr/accentColor"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <View style="@style/SettingsDivider" />
 
                     <LinearLayout
                         android:id="@+id/rowSelectAll"

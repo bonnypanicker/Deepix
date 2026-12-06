@@ -160,13 +160,13 @@ object IndexPreferences {
     }
 
     /**
-     * Limit background indexing to while the device is charging. On by default: the pass loads the
-     * model and encodes the library, which is exactly the work that should wait for wall power. The
-     * Indexing page keeps the switch, so a user who prefers otherwise can still opt out.
+     * Limit background indexing to while the device is charging. Off by default; turning it on is
+     * the Pixa Pro capability, so a free tap on the Indexing page opens the offer instead of
+     * changing this.
      */
     fun isChargingOnlyIndexing(context: Context): Boolean {
         return context.getSharedPreferences(PrefName, Context.MODE_PRIVATE)
-            .getBoolean(KeyChargingOnly, true)
+            .getBoolean(KeyChargingOnly, false)
     }
 
     fun setChargingOnlyIndexing(context: Context, enabled: Boolean) {

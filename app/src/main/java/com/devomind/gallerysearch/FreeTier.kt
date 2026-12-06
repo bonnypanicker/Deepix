@@ -77,7 +77,10 @@ object FreeTier {
 
     /**
      * Choosing a subset of folders to index is the paid capability. The free app indexes every folder,
-     * which is also the default scope, so nothing is taken away - only the picker is.
+     * which is also the default scope, so nothing is taken away - only the choice is.
      */
     fun customIndexFoldersLocked(unlocked: Boolean): Boolean = !unlocked
+
+    /** Holding the scan until the phone is charging is the paid capability. Off by default. */
+    fun chargingOnlyLocked(unlocked: Boolean): Boolean = !unlocked
 }

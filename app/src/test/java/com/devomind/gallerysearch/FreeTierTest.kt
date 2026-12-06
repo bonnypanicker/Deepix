@@ -96,9 +96,11 @@ class FreeTierTest {
     }
 
     @Test
-    fun choosingWhichFoldersToIndexIsPaid() {
+    fun choosingFoldersAndChargeOnlyIndexingArePaid() {
         assertTrue(FreeTier.customIndexFoldersLocked(unlocked = false))
         assertFalse(FreeTier.customIndexFoldersLocked(unlocked = true))
+        assertTrue(FreeTier.chargingOnlyLocked(unlocked = false))
+        assertFalse(FreeTier.chargingOnlyLocked(unlocked = true))
     }
 
     @Test

@@ -22,11 +22,12 @@ import kotlinx.coroutines.withContext
  *
  *  - **Status** — live WorkManager progress (percent + "N of M photos"), with a single
  *    pause/play toggle beside the progress bar (play also means start / resume / re-index).
- *  - **Power** — "index only while charging" (on by default) and its sub-option "night charging
- *    only" (10 PM–7 AM).
+ *  - **Power** — "index only while charging" (Pixa Pro, off by default) and its sub-option "night
+ *    charging only" (10 PM–7 AM). A free tap on either row opens the offer.
  *  - **Folders** — which device folders the AI index covers (checkboxes + a select-all master toggle).
  *    Independent of the gallery view; every photo still shows. Empty selection means "all folders".
- *    The picker is Pixa Pro; a free user indexes every folder, which is the default scope.
+ *    The list is visible to everyone; a free user's checks are read-only and the Get Pro row above
+ *    them leads to the paywall, because the free scope is every folder.
  *  - **Media Processing** — a plain-language explainer of what the on-device scan does; the section
  *    is hidden in the layout, its copy kept for when it returns.
  *
@@ -83,16 +84,28 @@ class IndexingActivity : AppCompatActivity() {
     }
 
     /**
-     * Free users index every folder; the picker that narrows the scope is Pixa Pro, so the whole
-     * section is absent for them rather than a row of dead checkboxes. The default scope is already
-     * "all folders", so nothing they had is taken away.
+     * The folder list stays visible to everyone - it is useful to see what the scan covers - and a
+     * free user gets a Get Pro row above it. Tapping that row, a folder, or select-all opens the
+     * offer; the checks themselves are read-only until Pro, since the free scope is every folder.
      */
     private fun bindFolders() {
-        if (FreeTier.customIndexFoldersLocked(Entitlements.isUnlocked(this))) {
-            binding.foldersSection.visibility = View.GONE
-            return
-        }
+        val locked = FreeTier.customIndexFoldersLocked(Entitlements.isUnlocked(this))
+        binding.foldersProRow.visibility = if (locked) View.VISIBLE else View.GONE
+        binding.foldersProRow.setOnClickListener { openCustomFoldersPaywall() }
+        binding.foldersProBtn.setOnClickListener { openCustomFoldersPaywall() }
+        if (locked) binding.checkSelectAll.isEnabled = false
         loadFolders()
+    }
+
+    private fun openCustomFoldersPaywall() {
+        ProPaywall.open(this, getString(R.string.gate_custom_folders))
+    }
+
+    /** True when a free user reached the folder picker: they get the offer instead of a change. */
+    private fun folderPickerLocked(): Boolean {
+        if (!FreeTier.customIndexFoldersLocked(Entitlements.isUnlocked(this))) return false
+        ProUpsell.showCustomFolders(this)
+        return true
     }
 
     private fun applyInsets() {
@@ -255,6 +268,11 @@ class IndexingActivity : AppCompatActivity() {
 
         binding.switchCharging.isChecked = originalChargingOnly
         binding.rowCharging.setOnClickListener {
+            // Turning it on is the Pro capability; a free tap gets the offer and the switch stays put.
+            if (FreeTier.chargingOnlyLocked(Entitlements.isUnlocked(this))) {
+                ProUpsell.showChargingOnly(this)
+                return@setOnClickListener
+            }
             val newValue = !binding.switchCharging.isChecked
             binding.switchCharging.isChecked = newValue
             IndexPreferences.setChargingOnlyIndexing(this, newValue)
@@ -265,6 +283,10 @@ class IndexingActivity : AppCompatActivity() {
 
         binding.switchNightCharging.isChecked = originalNightCharging
         binding.rowNightCharging.setOnClickListener {
+            if (FreeTier.chargingOnlyLocked(Entitlements.isUnlocked(this))) {
+                ProUpsell.showChargingOnly(this)
+                return@setOnClickListener
+            }
             if (!binding.switchCharging.isChecked) return@setOnClickListener  // gated on charging
             val newValue = !binding.switchNightCharging.isChecked
             binding.switchNightCharging.isChecked = newValue
@@ -276,6 +298,13 @@ class IndexingActivity : AppCompatActivity() {
 
     /** Night-charging row is only interactive (and full-opacity) while charging-only is on. */
     private fun updateNightChargingEnabled() {
+        // A free user cannot have night-only without charge-only, but the row stays tappable so its
+        // dimmed state leads to the same offer instead of a dead tap.
+        if (FreeTier.chargingOnlyLocked(Entitlements.isUnlocked(this))) {
+            binding.rowNightCharging.isEnabled = true
+            binding.rowNightCharging.alpha = 0.45f
+            return
+        }
         val chargingOn = binding.switchCharging.isChecked
         binding.rowNightCharging.isEnabled = chargingOn
         binding.rowNightCharging.alpha = if (chargingOn) 1f else 0.45f
@@ -319,6 +348,7 @@ class IndexingActivity : AppCompatActivity() {
 
         // Master "select all" checkbox: toggles every folder at once.
         binding.rowSelectAll.setOnClickListener {
+            if (folderPickerLocked()) return@setOnClickListener
             if (selected.size == folders.size) {
                 selected.clear()
             } else {
@@ -338,10 +368,13 @@ class IndexingActivity : AppCompatActivity() {
             row.folderName.text = folder.name
             row.folderCount.text = if (folder.count == 1) "1 item" else "${folder.count} items"
             row.root.setOnClickListener {
+                if (folderPickerLocked()) return@setOnClickListener
                 if (!selected.add(folder.id)) selected.remove(folder.id)
                 renderFolderState()
                 saveFolderScopeNow()
             }
+            row.folderCheck.isEnabled =
+                !FreeTier.customIndexFoldersLocked(Entitlements.isUnlocked(this@IndexingActivity))
             row.root.tag = folder.id
             binding.foldersContainer.addView(row.root)
         }

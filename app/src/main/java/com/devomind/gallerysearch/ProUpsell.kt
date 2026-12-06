@@ -68,6 +68,32 @@ object ProUpsell {
         positiveLabel = activity.getString(R.string.upsell_get_pro)
     )
 
+    /** A free tap on "index only while charging": the switch stays off until Pro. */
+    fun showChargingOnly(activity: Activity) = show(
+        activity = activity,
+        title = activity.getString(R.string.upsell_charging_title),
+        body = activity.getString(R.string.upsell_charging_body),
+        benefits = listOf(
+            R.string.upsell_charging_benefit_wall,
+            R.string.upsell_charging_benefit_night
+        ),
+        reason = activity.getString(R.string.gate_charging_only),
+        positiveLabel = activity.getString(R.string.upsell_get_pro)
+    )
+
+    /** A free tap on the folder picker on the Indexing page. */
+    fun showCustomFolders(activity: Activity) = show(
+        activity = activity,
+        title = activity.getString(R.string.upsell_folders_title),
+        body = activity.getString(R.string.upsell_folders_body),
+        benefits = listOf(
+            R.string.upsell_folders_benefit_choose,
+            R.string.upsell_folders_benefit_quiet
+        ),
+        reason = activity.getString(R.string.gate_custom_folders),
+        positiveLabel = activity.getString(R.string.upsell_get_pro)
+    )
+
     /** The third opening of Smart Cleanup, never the first or a return from a detail page. */
     fun showCleanupIfDue(activity: Activity) {
         if (Entitlements.isUnlocked(activity)) return

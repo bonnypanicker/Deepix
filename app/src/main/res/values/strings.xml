@@ -204,6 +204,8 @@
     <string name="gate_compression">The free app compresses %1$d photo at a time. Pixa Pro runs the whole selection in one go.</string>
     <string name="gate_smart_albums">The free app saves %1$d smart albums. Pixa Pro adds as many as you like.</string>
     <string name="gate_image_search">Search by image is part of Pixa Pro.</string>
+    <string name="gate_charging_only">Charge-only indexing is part of Pixa Pro.</string>
+    <string name="gate_custom_folders">Choosing which folders to index is part of Pixa Pro.</string>
     <string name="upsell_not_now">Not now</string>
     <string name="upsell_see_pro">See Pixa Pro</string>
     <string name="upsell_get_pro">Get Pro</string>
@@ -217,6 +219,16 @@
     <string name="upsell_albums_progress_title">%1$d of %2$d free smart albums used</string>
     <string name="upsell_albums_benefit_unlimited">Unlimited smart albums</string>
     <string name="upsell_albums_benefit_reuse">Refresh and rename the ones you keep</string>
+    <string name="upsell_charging_title">Index on wall power</string>
+    <string name="upsell_charging_body">Pixa Pro holds the scan until your phone is charging. The free app indexes whenever it has a moment.</string>
+    <string name="upsell_charging_benefit_wall">Waits until you plug in</string>
+    <string name="upsell_charging_benefit_night">Night-only option, 10 PM to 7 AM</string>
+    <string name="upsell_folders_title">Index the folders you choose</string>
+    <string name="upsell_folders_body">Pixa Pro can narrow the AI index to chosen folders. The free app indexes every folder.</string>
+    <string name="upsell_folders_benefit_choose">Choose exactly which folders to index</string>
+    <string name="upsell_folders_benefit_quiet">Everything else stays out of the scan</string>
+    <string name="index_folders_pro_title">Custom folders</string>
+    <string name="index_folders_pro_body">Choose which folders the AI index covers.</string>
     <string name="upsell_cleanup_title">Find more to clean up</string>
     <string name="upsell_cleanup_body">Free cleanup already finds duplicates, similar shots, screenshots and quality issues. Pixa Pro adds the reviews that need deeper analysis.</string>
     <string name="upsell_cleanup_benefit_bursts">Burst and sequence review</string>
