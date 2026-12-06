@@ -29,7 +29,7 @@ object ProUpsell {
 
     fun showImageSearch(activity: Activity) = show(
         activity = activity,
-        titleRes = R.string.upsell_image_title,
+        title = activity.getString(R.string.upsell_image_title),
         body = activity.getString(R.string.upsell_image_body),
         benefits = listOf(
             R.string.upsell_image_benefit_whole,
@@ -41,7 +41,24 @@ object ProUpsell {
 
     fun showSmartAlbumLimit(activity: Activity) = show(
         activity = activity,
-        titleRes = R.string.upsell_albums_title,
+        title = activity.getString(R.string.upsell_albums_title),
+        body = activity.getString(R.string.upsell_albums_body, FreeTier.FreeSmartAlbums),
+        benefits = listOf(
+            R.string.upsell_albums_benefit_unlimited,
+            R.string.upsell_albums_benefit_reuse
+        ),
+        reason = activity.getString(R.string.gate_smart_albums, FreeTier.FreeSmartAlbums)
+    )
+
+    /**
+     * The one-time notice after the first smart album is saved. It answers "what did I just get, and
+     * what happens at 4" while the album is still on screen, so the cap is never a surprise later.
+     */
+    fun showSmartAlbumProgress(activity: Activity, used: Int) = show(
+        activity = activity,
+        title = activity.getString(
+            R.string.upsell_albums_progress_title, used, FreeTier.FreeSmartAlbums
+        ),
         body = activity.getString(R.string.upsell_albums_body, FreeTier.FreeSmartAlbums),
         benefits = listOf(
             R.string.upsell_albums_benefit_unlimited,
@@ -57,7 +74,7 @@ object ProUpsell {
         if (!ProUpsellCadence.shouldShow(openNumber)) return
         show(
             activity = activity,
-            titleRes = R.string.upsell_cleanup_title,
+            title = activity.getString(R.string.upsell_cleanup_title),
             body = activity.getString(R.string.upsell_cleanup_body),
             benefits = listOf(
                 R.string.upsell_cleanup_benefit_bursts,
@@ -75,7 +92,7 @@ object ProUpsell {
         if (!ProUpsellCadence.shouldShow(openNumber)) return
         show(
             activity = activity,
-            titleRes = R.string.upsell_people_title,
+            title = activity.getString(R.string.upsell_people_title),
             body = activity.getString(R.string.upsell_people_body),
             benefits = listOf(
                 R.string.upsell_people_benefit_names,
@@ -88,14 +105,14 @@ object ProUpsell {
 
     private fun show(
         activity: Activity,
-        titleRes: Int,
+        title: String,
         body: String,
         benefits: List<Int>,
         reason: String
     ) {
         if (Entitlements.isUnlocked(activity)) return
         val binding = DialogProUpsellBinding.inflate(activity.layoutInflater)
-        binding.upsellTitle.setText(titleRes)
+        binding.upsellTitle.text = title
         binding.upsellBody.text = body
         benefits.forEach { binding.upsellBenefits.addView(benefitRow(activity, it)) }
 

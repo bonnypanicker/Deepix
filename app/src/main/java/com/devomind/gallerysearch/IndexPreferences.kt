@@ -26,6 +26,7 @@ object IndexPreferences {
     private const val KeyLastWaitReason = "index_last_wait_reason"
     private const val KeyIndexErrorRetries = "index_error_retries"
     private const val KeySmartAlbumOnboardingDismissed = "smart_album_onboarding_dismissed"
+    private const val KeySmartAlbumNoticeShown = "smart_album_notice_shown"
     private const val KeyProUpsellOpenPrefix = "pro_upsell_opens_"
     private const val KeyIndexProgressPercent = "index_progress_percent"
     private const val KeyBlurSensitive = "blur_sensitive_content"
@@ -282,6 +283,18 @@ object IndexPreferences {
         context.getSharedPreferences(PrefName, Context.MODE_PRIVATE)
             .edit()
             .putBoolean(KeySmartAlbumOnboardingDismissed, true)
+            .apply()
+    }
+
+    /** Whether the "1 of 3 free smart albums used" notice has already been shown. */
+    fun isSmartAlbumNoticeShown(context: Context): Boolean =
+        context.getSharedPreferences(PrefName, Context.MODE_PRIVATE)
+            .getBoolean(KeySmartAlbumNoticeShown, false)
+
+    fun setSmartAlbumNoticeShown(context: Context) {
+        context.getSharedPreferences(PrefName, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KeySmartAlbumNoticeShown, true)
             .apply()
     }
 

@@ -45,6 +45,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.core.widget.doAfterTextChanged
 import androidx.drawerlayout.widget.DrawerLayout
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -4649,7 +4650,32 @@ class MainActivity : AppCompatActivity() {
                 MetroBanner.show(this@MainActivity, "No matches yet — you can refresh later")
             }
             saveCollectionAlbum(album, pin = true)
+            maybeShowSmartAlbumNotice()
         }
+    }
+
+    /**
+     * The free allowance, stated once, right after the first smart album exists. Deferred a beat so the
+     * new album is on screen first, and only marked as shown if it really appeared: a notice nobody saw
+     * must not spend the one time it was due.
+     */
+    private fun maybeShowSmartAlbumNotice() {
+        val used = collectionAlbums.count { it.kind == AlbumKind.Smart }
+        val due = FreeTier.smartAlbumNoticeDue(
+            used = used,
+            unlocked = Entitlements.isUnlocked(this),
+            shownBefore = IndexPreferences.isSmartAlbumNoticeShown(this)
+        )
+        if (!due) return
+        binding.root.postDelayed({
+            if (isFinishing || isDestroyed ||
+                !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+            ) {
+                return@postDelayed
+            }
+            IndexPreferences.setSmartAlbumNoticeShown(this)
+            ProUpsell.showSmartAlbumProgress(this, used)
+        }, SmartAlbumNoticeDelayMs)
     }
 
     private suspend fun runSearchPipeline(
@@ -6264,6 +6290,7 @@ class MainActivity : AppCompatActivity() {
         private const val MinPeopleFaces = 5
         // Safety cap: never hold the launch splash longer than this even if content stalls.
         private const val SPLASH_MAX_HOLD_MS = 2500L
+        private const val SmartAlbumNoticeDelayMs = 450L
         // Gives RecyclerView one uncontentious frame before the complete MediaStore scan begins.
         private const val FIRST_FRAME_HEAD_START_DELAY_MS = 180L
         private const val FACE_MAINTENANCE_START_DELAY_MS = 2_500L

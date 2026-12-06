@@ -63,6 +63,14 @@ object FreeTier {
     fun smartAlbumsBlocked(existing: Int, unlocked: Boolean): Boolean =
         !unlocked && existing >= FreeSmartAlbums
 
+    /**
+     * The one-time notice due right after the first smart album is saved. The allowance is stated by
+     * the app that granted it, not by a refusal at the third, and "once" survives deleting the album:
+     * [shownBefore] is the persisted flag, not the current count.
+     */
+    fun smartAlbumNoticeDue(used: Int, unlocked: Boolean, shownBefore: Boolean): Boolean =
+        !unlocked && !shownBefore && used == 1
+
     fun cleanupLocked(category: CleanupAnalyzer.Category, unlocked: Boolean): Boolean =
         !unlocked && category in PaidCleanupCategories
 }

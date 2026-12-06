@@ -213,6 +213,7 @@
     <string name="upsell_image_benefit_private">On-device, even offline</string>
     <string name="upsell_albums_title">You\'ve used your free smart albums</string>
     <string name="upsell_albums_body">The free app saves %1$d smart albums. Pixa Pro lets you create as many as you like.</string>
+    <string name="upsell_albums_progress_title">%1$d of %2$d free smart albums used</string>
     <string name="upsell_albums_benefit_unlimited">Unlimited smart albums</string>
     <string name="upsell_albums_benefit_reuse">Refresh and rename the ones you keep</string>
     <string name="upsell_cleanup_title">Find more to clean up</string>
